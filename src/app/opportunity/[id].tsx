@@ -3,86 +3,109 @@ import { View, Text, ScrollView, Pressable, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { theme } from '@/theme/tokens';
-import { t } from '@/lib/i18n';
-import { Button, Card, Pill } from '@/components/ui/kit';
+import { Serif, Body, Meta, Label, Pill, Button, SaveHeart, Avatar, Img } from '@/components/ui/kit';
 import { MOCK_OPPORTUNITIES } from '@/lib/mock';
 import { CAUSE_META } from '@/lib/types';
+import { IMG } from '@/lib/images';
+
+const c = theme.color;
 
 export default function OpportunityDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const [applied, setApplied] = useState(false);
+  const [saved, setSaved] = useState(false);
   const o = MOCK_OPPORTUNITIES.find((x) => x.id === id);
+  if (!o) return <View style={s.center}><Body>Não encontrámos esta oportunidade.</Body></View>;
 
-  if (!o) return <View style={s.wrap}><Text>—</Text></View>;
   const meta = CAUSE_META[o.cause];
   const left = o.spots - o.spotsTaken;
 
   return (
-    <View style={{ flex: 1, backgroundColor: theme.color.bg }}>
-      <ScrollView contentContainerStyle={{ paddingBottom: 120 }} showsVerticalScrollIndicator={false}>
-        <View style={[s.hero, { paddingTop: insets.top + 8 }]}>
-          <Pressable onPress={() => router.back()} style={s.backBtn}><Text style={s.backText}>‹ {t('back')}</Text></Pressable>
-          <Text style={s.heroEmoji}>{o.emoji}</Text>
-          <View style={{ flexDirection: 'row', gap: 6, justifyContent: 'center', marginBottom: 10 }}>
-            <Pill label={`${meta.emoji} ${meta.label}`} tone="green" />
-            {o.requiresVetting && <Pill label={t('needsVetting')} tone="gold" />}
+    <View style={{ flex: 1, backgroundColor: c.bg }}>
+      <ScrollView contentContainerStyle={{ paddingBottom: 140 }} showsVerticalScrollIndicator={false}>
+        {/* hero */}
+        <View>
+          <Img uri={IMG[o.image]} style={{ width: '100%', height: 380 }} />
+          <View style={[s.heroBtns, { top: insets.top + 6 }]}>
+            <Pressable onPress={() => router.back()} style={s.glassBtn}><Text style={s.glassChevron}>‹</Text></Pressable>
+            <SaveHeart saved={saved} onPress={() => setSaved((v) => !v)} light />
           </View>
-          <Text style={s.title}>{o.title}</Text>
+          <View style={s.heroCadence}><Pill label={o.cadence} tone="glass" /></View>
         </View>
 
-        <View style={{ padding: theme.space.lg, gap: 12 }}>
-          <Card>
-            <Row label={t('when')} value={`${o.when}${o.recurring ? ` · ${o.recurring}` : ''}`} />
-            <View style={s.div} />
-            <Row label={t('where')} value={`📍 ${o.town}`} />
-            <View style={s.div} />
-            <Row label={t('org')} value={o.org} />
-            <View style={s.div} />
-            <Row label="Vagas" value={left > 0 ? `${left} ${left === 1 ? t('spot') : t('spots')}` : t('filled')} />
-          </Card>
+        {/* sheet */}
+        <View style={s.sheet}>
+          <View style={{ flexDirection: 'row', gap: 8, marginBottom: 10 }}>
+            <Pill label={`${meta.emoji} ${meta.label}`} tone="green" />
+            {o.requiresVetting && <Pill label="Requer verificação" tone="gold" />}
+          </View>
+          <Serif style={s.title}>{o.title}</Serif>
+          <Meta style={{ marginTop: 8 }}>📍 {o.town}   ·   🗓️ {o.when}</Meta>
 
-          <Text style={s.sectionLabel}>{t('about')}</Text>
-          <Text style={s.body}>{o.summary}</Text>
+          <View style={s.host}>
+            <Avatar emoji="🪽" size={46} />
+            <View style={{ flex: 1 }}>
+              <Body style={{ color: c.ink, fontFamily: theme.font.uiBold }}>{o.host}</Body>
+              <Meta>{o.org} · verificado ✓</Meta>
+            </View>
+          </View>
+
+          <View style={s.divider} />
+          <Label style={{ marginBottom: 8 }}>O que vai fazer</Label>
+          <Body>{o.story}</Body>
+
+          <View style={s.infoRow}>
+            <Info icon="🗓️" k="Frequência" v={o.cadence} />
+            <Info icon="🧑‍🤝‍🧑" k="Vagas" v={left > 0 ? `${left} disponível${left === 1 ? '' : 'is'}` : 'Preenchida'} />
+          </View>
 
           {o.requiresVetting && (
-            <Card style={{ backgroundColor: theme.color.accentSoft, borderColor: 'transparent' }}>
-              <Text style={s.note}>🔒 Esta função é com pessoas idosas, por isso requer verificação (registo criminal + referências). Protege quem ajudamos — e a si.</Text>
-            </Card>
+            <View style={s.vetting}>
+              <Text style={{ fontSize: 18 }}>🔒</Text>
+              <Body style={{ flex: 1, color: c.accentDeep, fontSize: 13.5 }}>
+                Como é uma função com pessoas idosas, pedimos uma verificação simples (registo criminal + referências). É o que protege quem ajudamos — e a si.
+              </Body>
+            </View>
           )}
         </View>
       </ScrollView>
 
-      <View style={[s.cta, { paddingBottom: insets.bottom + 12 }]}>
-        <Button label={applied ? `✓ ${t('applied')}` : t('apply')} variant={applied ? 'soft' : 'primary'} onPress={() => setApplied(true)} />
+      {/* sticky CTA */}
+      <View style={[s.cta, { paddingBottom: insets.bottom + 14 }]}>
+        <View style={{ flex: 1 }}>
+          <Body style={{ fontFamily: theme.font.uiBold, color: c.ink, fontSize: 14 }}>Gratuito · sem compromisso</Body>
+          <Meta>A primeira vez é só uma conversa.</Meta>
+        </View>
+        <Button label={applied ? '✓ Pedido enviado' : 'Quero ajudar'} variant={applied ? 'soft' : 'primary'} onPress={() => setApplied(true)} style={{ paddingHorizontal: 26 }} />
       </View>
     </View>
   );
 }
 
-function Row({ label, value }: { label: string; value: string }) {
+function Info({ icon, k, v }: { icon: string; k: string; v: string }) {
   return (
-    <View style={s.row}>
-      <Text style={s.rowLabel}>{label}</Text>
-      <Text style={s.rowValue}>{value}</Text>
+    <View style={s.info}>
+      <Text style={{ fontSize: 18 }}>{icon}</Text>
+      <Label style={{ marginTop: 6 }}>{k}</Label>
+      <Body style={{ fontFamily: theme.font.uiBold, color: c.ink, fontSize: 14, marginTop: 2 }}>{v}</Body>
     </View>
   );
 }
 
 const s = StyleSheet.create({
-  wrap: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  hero: { backgroundColor: theme.color.inset, paddingHorizontal: theme.space.lg, paddingBottom: 28, alignItems: 'center', borderBottomLeftRadius: 28, borderBottomRightRadius: 28 },
-  backBtn: { alignSelf: 'flex-start', paddingVertical: 6 },
-  backText: { fontSize: 15, color: theme.color.primary, fontWeight: '600' },
-  heroEmoji: { fontSize: 56, marginTop: 8, marginBottom: 12 },
-  title: { fontSize: 23, fontWeight: '700', color: theme.color.ink, textAlign: 'center', lineHeight: 29, paddingHorizontal: 10 },
-  row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 4 },
-  rowLabel: { fontSize: 13, color: theme.color.sub },
-  rowValue: { fontSize: 14, color: theme.color.ink, fontWeight: '600' },
-  div: { height: 1, backgroundColor: theme.color.lineSoft, marginVertical: 8 },
-  sectionLabel: { fontSize: 12, color: theme.color.sub, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 1, marginTop: 6 },
-  body: { fontSize: 15, color: theme.color.body, lineHeight: 22 },
-  note: { fontSize: 13.5, color: '#6b531a', lineHeight: 20 },
-  cta: { position: 'absolute', left: 0, right: 0, bottom: 0, padding: theme.space.lg, paddingTop: 12, backgroundColor: theme.color.surface, borderTopWidth: 1, borderTopColor: theme.color.line },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: c.bg },
+  heroBtns: { position: 'absolute', left: theme.space.xl, right: theme.space.xl, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  glassBtn: { width: 38, height: 38, borderRadius: 19, backgroundColor: 'rgba(20,28,22,0.32)', alignItems: 'center', justifyContent: 'center' },
+  glassChevron: { color: '#fff', fontSize: 24, lineHeight: 26, marginTop: -2 },
+  heroCadence: { position: 'absolute', left: theme.space.xl, bottom: 26 },
+  sheet: { backgroundColor: c.bg, marginTop: -22, borderTopLeftRadius: theme.radius.xxl, borderTopRightRadius: theme.radius.xxl, paddingHorizontal: theme.space.xl, paddingTop: 22 },
+  title: { fontSize: theme.size.h1, lineHeight: theme.size.h1 * 1.12 },
+  host: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 18 },
+  divider: { height: 1, backgroundColor: c.line, marginVertical: 20 },
+  infoRow: { flexDirection: 'row', gap: 12, marginTop: 20 },
+  info: { flex: 1, backgroundColor: c.surface, borderRadius: theme.radius.lg, padding: 14, borderWidth: 1, borderColor: c.lineSoft },
+  vetting: { flexDirection: 'row', gap: 10, alignItems: 'flex-start', backgroundColor: c.accentSoft, borderRadius: theme.radius.lg, padding: 14, marginTop: 16 },
+  cta: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: theme.space.xl, paddingTop: 14, backgroundColor: c.surface, borderTopWidth: 1, borderTopColor: c.line, flexDirection: 'row', alignItems: 'center', gap: 12, ...theme.shadow.float },
 });

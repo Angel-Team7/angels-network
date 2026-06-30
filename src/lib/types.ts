@@ -1,18 +1,22 @@
+import { ImgKey } from './images';
+
 export type Cause = 'companhia' | 'boleia' | 'evento' | 'apoio' | 'admin';
 
 export type Opportunity = {
   id: string;
   title: string;
   summary: string;
+  story: string;          // the longer, human description
   cause: Cause;
   town: string;
-  when: string;          // human label, e.g. "Sáb · 15h00"
-  recurring?: 'semanal' | 'pontual' | 'quinzenal';
+  when: string;           // e.g. "Terças · 15h00"
+  cadence: string;        // human cadence label, e.g. "Toda a semana"
   spots: number;
   spotsTaken: number;
   requiresVetting: boolean;
   org: string;
-  emoji: string;         // placeholder visual until real images
+  host: string;           // coordinator name
+  image: ImgKey;
 };
 
 export type Profile = {
@@ -30,9 +34,9 @@ export type Profile = {
 };
 
 export const CAUSE_META: Record<Cause, { label: string; emoji: string }> = {
-  companhia: { label: 'Companhia', emoji: '💬' },
+  companhia: { label: 'Companhia', emoji: '☕' },
   boleia: { label: 'Boleia', emoji: '🚗' },
-  evento: { label: 'Evento', emoji: '👥' },
-  apoio: { label: 'Apoio prático', emoji: '🤝' },
+  evento: { label: 'Convívio', emoji: '🎉' },
+  apoio: { label: 'Apoio', emoji: '🤝' },
   admin: { label: 'Bastidores', emoji: '🗂️' },
 };

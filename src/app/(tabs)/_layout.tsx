@@ -1,11 +1,14 @@
 import { Tabs } from 'expo-router';
-import { Text } from 'react-native';
+import { Text, View } from 'react-native';
 import { theme } from '@/theme/tokens';
-import { t } from '@/lib/i18n';
+
+const c = theme.color;
 
 const icon = (emoji: string) =>
   ({ focused }: { focused: boolean }) => (
-    <Text style={{ fontSize: 20, opacity: focused ? 1 : 0.45 }}>{emoji}</Text>
+    <View style={{ alignItems: 'center', justifyContent: 'center' }}>
+      <Text style={{ fontSize: 21, opacity: focused ? 1 : 0.4 }}>{emoji}</Text>
+    </View>
   );
 
 export default function TabsLayout() {
@@ -13,14 +16,14 @@ export default function TabsLayout() {
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: theme.color.primary,
-        tabBarInactiveTintColor: theme.color.sub,
-        tabBarLabelStyle: { fontSize: 11, fontWeight: '500' },
-        tabBarStyle: { backgroundColor: theme.color.surface, borderTopColor: theme.color.line, height: 60, paddingBottom: 8, paddingTop: 6 },
+        tabBarActiveTintColor: c.primary,
+        tabBarInactiveTintColor: c.sub,
+        tabBarLabelStyle: { fontSize: 11, fontFamily: theme.font.uiSemi, marginTop: 2 },
+        tabBarStyle: { backgroundColor: c.surface, borderTopColor: c.lineSoft, height: 64, paddingBottom: 9, paddingTop: 8 },
       }}>
-      <Tabs.Screen name="index" options={{ title: t('discover'), tabBarIcon: icon('🧭') }} />
-      <Tabs.Screen name="messages" options={{ title: t('messages'), tabBarIcon: icon('💬') }} />
-      <Tabs.Screen name="profile" options={{ title: t('profile'), tabBarIcon: icon('🪽') }} />
+      <Tabs.Screen name="index" options={{ title: 'Descobrir', tabBarIcon: icon('🧭') }} />
+      <Tabs.Screen name="messages" options={{ title: 'Mensagens', tabBarIcon: icon('💬') }} />
+      <Tabs.Screen name="profile" options={{ title: 'Perfil', tabBarIcon: icon('🪽') }} />
     </Tabs>
   );
 }

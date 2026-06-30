@@ -3,103 +3,116 @@ import { View, Text, FlatList, Pressable, StyleSheet, ScrollView } from 'react-n
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { theme } from '@/theme/tokens';
-import { t } from '@/lib/i18n';
-import { Avatar, Card, Pill } from '@/components/ui/kit';
+import { Serif, Meta, Label, Pill, SaveHeart, Img } from '@/components/ui/kit';
 import { MOCK_OPPORTUNITIES } from '@/lib/mock';
 import { CAUSE_META, Cause, Opportunity } from '@/lib/types';
+import { IMG } from '@/lib/images';
 
-const FILTERS: ('all' | Cause)[] = ['all', 'companhia', 'boleia', 'evento', 'apoio', 'admin'];
+const c = theme.color;
+const CATS: ('all' | Cause)[] = ['all', 'companhia', 'evento', 'boleia', 'apoio', 'admin'];
+const CAT_LABEL: Record<string, { emoji: string; label: string }> = {
+  all: { emoji: '✺', label: 'Tudo' },
+  ...CAUSE_META,
+};
 
 export default function Discover() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const [filter, setFilter] = useState<'all' | Cause>('all');
+  const [cat, setCat] = useState<'all' | Cause>('all');
+  const [saved, setSaved] = useState<Record<string, boolean>>({});
 
-  const data = useMemo(
-    () => (filter === 'all' ? MOCK_OPPORTUNITIES : MOCK_OPPORTUNITIES.filter((o) => o.cause === filter)),
-    [filter]
-  );
+  const data = useMemo(() => (cat === 'all' ? MOCK_OPPORTUNITIES : MOCK_OPPORTUNITIES.filter((o) => o.cause === cat)), [cat]);
 
   return (
-    <View style={{ flex: 1, backgroundColor: theme.color.bg }}>
+    <View style={{ flex: 1, backgroundColor: c.bg }}>
       <FlatList
         data={data}
         keyExtractor={(o) => o.id}
-        contentContainerStyle={{ paddingBottom: 28, paddingHorizontal: theme.space.lg }}
+        contentContainerStyle={{ paddingBottom: 32 }}
         showsVerticalScrollIndicator={false}
         ListHeaderComponent={
-          <View style={{ paddingTop: insets.top + 8 }}>
-            <View style={s.headerRow}>
-              <View style={{ flex: 1 }}>
-                <Text style={s.kicker}>{t('appName').toUpperCase()}</Text>
-                <Text style={s.h1}>{t('tagline')}</Text>
-              </View>
-              <Avatar emoji="🪽" />
+          <View style={{ paddingTop: insets.top + 10 }}>
+            <View style={s.brandRow}>
+              <Label style={{ color: c.accentDeep }}>ANGELS NETWORK</Label>
+              <View style={s.kindPill}><Text style={s.kindText}>Baixo Alentejo</Text></View>
             </View>
+            <Serif style={s.h1}>Quem precisa de si{'\n'}esta semana</Serif>
 
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 16, marginHorizontal: -theme.space.lg }} contentContainerStyle={{ paddingHorizontal: theme.space.lg, gap: 8 }}>
-              {FILTERS.map((f) => {
-                const active = filter === f;
-                const label = f === 'all' ? t('filtersAll') : `${CAUSE_META[f].emoji} ${CAUSE_META[f].label}`;
+            {/* search */}
+            <Pressable style={s.search}>
+              <Text style={s.searchIcon}>⌕</Text>
+              <Text style={s.searchText}>Procurar por lugar ou tipo de ajuda</Text>
+              <View style={s.filterDot}><Text style={{ fontSize: 13 }}>⚙︎</Text></View>
+            </Pressable>
+
+            {/* categories */}
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 18 }} contentContainerStyle={{ paddingHorizontal: theme.space.xl, gap: 22 }}>
+              {CATS.map((k) => {
+                const active = cat === k;
                 return (
-                  <Pressable key={f} onPress={() => setFilter(f)} style={[s.chip, active && s.chipActive]}>
-                    <Text style={[s.chipText, active && s.chipTextActive]}>{label}</Text>
+                  <Pressable key={k} onPress={() => setCat(k)} style={s.cat}>
+                    <Text style={[s.catEmoji, { opacity: active ? 1 : 0.55 }]}>{CAT_LABEL[k].emoji}</Text>
+                    <Text style={[s.catLabel, active && s.catLabelActive]}>{CAT_LABEL[k].label}</Text>
+                    <View style={[s.catBar, active && s.catBarActive]} />
                   </Pressable>
                 );
               })}
             </ScrollView>
-
-            <Text style={s.section}>{data.length} oportunidades</Text>
           </View>
         }
-        renderItem={({ item }) => <OppCard item={item} onPress={() => router.push(`/opportunity/${item.id}`)} />}
-        ItemSeparatorComponent={() => <View style={{ height: 12 }} />}
+        renderItem={({ item }) => (
+          <OppCard item={item} saved={!!saved[item.id]} onSave={() => setSaved((p) => ({ ...p, [item.id]: !p[item.id] }))} onPress={() => router.push(`/opportunity/${item.id}`)} />
+        )}
+        ItemSeparatorComponent={() => <View style={{ height: 22 }} />}
       />
     </View>
   );
 }
 
-function OppCard({ item, onPress }: { item: Opportunity; onPress: () => void }) {
+function OppCard({ item, saved, onSave, onPress }: { item: Opportunity; saved: boolean; onSave: () => void; onPress: () => void }) {
   const left = item.spots - item.spotsTaken;
   const meta = CAUSE_META[item.cause];
   return (
-    <Pressable onPress={onPress} style={({ pressed }) => pressed && { opacity: 0.9, transform: [{ scale: 0.995 }] }}>
-      <Card style={{ padding: 0, overflow: 'hidden' }}>
-        <View style={s.cardTop}>
-          <View style={s.thumb}><Text style={{ fontSize: 30 }}>{item.emoji}</Text></View>
-          <View style={{ flex: 1 }}>
-            <View style={{ flexDirection: 'row', gap: 6, marginBottom: 4 }}>
-              <Pill label={`${meta.emoji} ${meta.label}`} tone="green" />
-              {item.requiresVetting && <Pill label={t('needsVetting')} tone="gold" />}
-            </View>
-            <Text style={s.cardTitle} numberOfLines={2}>{item.title}</Text>
-          </View>
+    <Pressable onPress={onPress} style={({ pressed }) => [{ paddingHorizontal: theme.space.xl }, pressed && { opacity: 0.97 }]}>
+      <View style={s.imageWrap}>
+        <Img uri={IMG[item.image]} style={{ width: '100%', aspectRatio: 1.32 }} radius={theme.radius.xl} />
+        <View style={s.heartWrap}><SaveHeart saved={saved} onPress={onSave} light /></View>
+        <View style={s.cadence}><Pill label={item.cadence} tone="glass" /></View>
+      </View>
+      <View style={s.cardBody}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+          <Serif style={s.cardTitle} numberOfLines={2}>{item.title}</Serif>
         </View>
-        <Text style={s.cardSummary} numberOfLines={2}>{item.summary}</Text>
+        <Meta style={{ marginTop: 5 }}>{meta.emoji} {meta.label}  ·  {item.town}  ·  {item.when}</Meta>
         <View style={s.cardFoot}>
-          <Text style={s.metaText}>📍 {item.town}  ·  🗓️ {item.when}</Text>
-          <Text style={[s.metaText, { color: left > 0 ? theme.color.success : theme.color.sub }]}>
-            {left > 0 ? `${left} ${left === 1 ? t('spot') : t('spots')}` : t('filled')}
-          </Text>
+          {item.requiresVetting && <Pill label="Requer verificação" tone="gold" />}
+          <Text style={[s.spots, { color: left > 0 ? c.primary : c.sub }]}>{left > 0 ? `${left} ${left === 1 ? 'vaga' : 'vagas'}` : 'Preenchida'}</Text>
         </View>
-      </Card>
+      </View>
     </Pressable>
   );
 }
 
 const s = StyleSheet.create({
-  headerRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  kicker: { fontSize: 11, letterSpacing: 2, color: theme.color.accent, fontWeight: '700' },
-  h1: { fontSize: 26, fontWeight: '700', color: theme.color.ink, letterSpacing: -0.4, marginTop: 4 },
-  chip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: theme.radius.pill, backgroundColor: theme.color.surface, borderWidth: 1, borderColor: theme.color.line },
-  chipActive: { backgroundColor: theme.color.primary, borderColor: theme.color.primary },
-  chipText: { fontSize: 13, color: theme.color.body, fontWeight: '500' },
-  chipTextActive: { color: theme.color.onPrimary },
-  section: { fontSize: 12, color: theme.color.sub, fontWeight: '600', marginTop: 18, marginBottom: 4, textTransform: 'uppercase', letterSpacing: 1 },
-  cardTop: { flexDirection: 'row', gap: 12, padding: theme.space.lg, paddingBottom: 8 },
-  thumb: { width: 58, height: 58, borderRadius: 14, backgroundColor: theme.color.inset, alignItems: 'center', justifyContent: 'center' },
-  cardTitle: { fontSize: 16, fontWeight: '700', color: theme.color.ink, lineHeight: 21 },
-  cardSummary: { fontSize: 13.5, color: theme.color.body, lineHeight: 19, paddingHorizontal: theme.space.lg },
-  cardFoot: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: theme.space.lg, paddingTop: 12 },
-  metaText: { fontSize: 12.5, color: theme.color.sub, fontWeight: '500' },
+  brandRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: theme.space.xl },
+  kindPill: { backgroundColor: c.primarySoft, paddingHorizontal: 11, paddingVertical: 4, borderRadius: theme.radius.pill },
+  kindText: { fontFamily: theme.font.uiSemi, fontSize: 11.5, color: c.primaryDark },
+  h1: { fontSize: theme.size.h1, marginTop: 8, paddingHorizontal: theme.space.xl },
+  search: { marginTop: 16, marginHorizontal: theme.space.xl, height: 54, backgroundColor: c.surface, borderRadius: theme.radius.pill, flexDirection: 'row', alignItems: 'center', paddingLeft: 18, paddingRight: 8, borderWidth: 1, borderColor: c.lineSoft, ...theme.shadow.soft },
+  searchIcon: { fontSize: 20, color: c.sub, marginRight: 10 },
+  searchText: { flex: 1, fontFamily: theme.font.ui, fontSize: 14, color: c.sub },
+  filterDot: { width: 38, height: 38, borderRadius: 19, backgroundColor: c.inset, alignItems: 'center', justifyContent: 'center' },
+  cat: { alignItems: 'center', paddingBottom: 4 },
+  catEmoji: { fontSize: 22, marginBottom: 5 },
+  catLabel: { fontFamily: theme.font.uiSemi, fontSize: 13, color: c.sub },
+  catLabelActive: { color: c.ink },
+  catBar: { height: 2.5, width: 26, borderRadius: 2, backgroundColor: 'transparent', marginTop: 7 },
+  catBarActive: { backgroundColor: c.accent },
+  imageWrap: { borderRadius: theme.radius.xl, overflow: 'hidden', position: 'relative', ...theme.shadow.card },
+  heartWrap: { position: 'absolute', top: 12, right: 12 },
+  cadence: { position: 'absolute', left: 12, bottom: 12 },
+  cardBody: { paddingTop: 12 },
+  cardTitle: { flex: 1, fontSize: 19, lineHeight: 23 },
+  cardFoot: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 12, gap: 10 },
+  spots: { fontFamily: theme.font.uiBold, fontSize: 13.5, marginLeft: 'auto' },
 });

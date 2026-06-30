@@ -2,48 +2,52 @@ import React from 'react';
 import { View, Text, ScrollView, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { theme } from '@/theme/tokens';
-import { t } from '@/lib/i18n';
-import { Avatar, Button, Card, Pill } from '@/components/ui/kit';
+import { Serif, Body, Meta, Label, Button, Card, Pill, Avatar } from '@/components/ui/kit';
 import { MOCK_PROFILE } from '@/lib/mock';
+
+const c = theme.color;
 
 export default function ProfileScreen() {
   const insets = useSafeAreaInsets();
   const p = MOCK_PROFILE;
-  const vettingTone = p.vetting === 'approved' ? 'green' : 'gold';
-  const vettingLabel = { none: 'Por verificar', submitted: 'Submetida', in_review: 'Em análise', approved: 'Verificado ✓' }[p.vetting];
+  const vetting = { none: { l: 'Por verificar', t: 'gold' }, submitted: { l: 'Submetida', t: 'gold' }, in_review: { l: 'Em análise', t: 'gold' }, approved: { l: 'Verificado ✓', t: 'green' } }[p.vetting];
 
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: theme.color.bg }} contentContainerStyle={{ padding: theme.space.lg, paddingTop: insets.top + 12, paddingBottom: 40 }}>
-      <View style={s.head}>
-        <Avatar emoji={p.avatarEmoji} size={72} />
-        <View style={{ flex: 1 }}>
-          <Text style={s.name}>{p.fullName}</Text>
-          <Text style={s.meta}>📍 {p.town} · {p.kind === 'local' ? 'Local' : 'A chegar à região'}</Text>
-        </View>
+    <ScrollView style={{ flex: 1, backgroundColor: c.bg }} contentContainerStyle={{ paddingBottom: 44 }} showsVerticalScrollIndicator={false}>
+      {/* cover */}
+      <View style={[s.cover, { paddingTop: insets.top + 28 }]}>
+        <Avatar emoji={p.avatarEmoji} size={92} />
+        <Serif style={s.name}>{p.fullName}</Serif>
+        <Text style={s.kind}>📍 {p.town}  ·  {p.kind === 'local' ? 'Voluntário local' : 'A chegar à região'}</Text>
       </View>
 
-      <Card style={{ marginTop: 16, flexDirection: 'row', justifyContent: 'space-between' }}>
-        <Stat n={`${p.hoursTotal}`} label={t('hours')} />
-        <Stat n="0" label="visitas" />
-        <Stat n="1" label="badges" />
-      </Card>
+      <View style={{ paddingHorizontal: theme.space.xl, marginTop: -20 }}>
+        <Card style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 18 }}>
+          <Stat n={`${p.hoursTotal}`} label="horas" />
+          <View style={s.vsep} />
+          <Stat n="0" label="visitas" />
+          <View style={s.vsep} />
+          <Stat n="1" label="distintivos" />
+        </Card>
 
-      <Text style={s.section}>{t('vetting')}</Text>
-      <Card>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-          <Text style={s.cardLine}>Estado da verificação</Text>
-          <Pill label={vettingLabel} tone={vettingTone as any} />
+        <Label style={s.section}>Verificação</Label>
+        <Card>
+          <View style={s.between}>
+            <Body style={{ color: c.ink, fontFamily: theme.font.uiSemi }}>Estado da verificação</Body>
+            <Pill label={vetting.l} tone={vetting.t as any} />
+          </View>
+          <Body style={{ fontSize: 13.5, marginTop: 8 }}>A verificação (registo criminal + referências) é necessária para as funções com pessoas idosas. É o que protege quem ajudamos.</Body>
+          {p.vetting === 'none' && <Button label="Iniciar verificação" variant="soft" style={{ marginTop: 14 }} />}
+        </Card>
+
+        <Label style={s.section}>Competências & interesses</Label>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          {[...p.skills, ...p.interests].map((x) => <Pill key={x} label={x} tone="neutral" />)}
         </View>
-        <Text style={s.help}>A verificação (registo criminal + referências) é necessária para as funções com idosos. É o que protege quem ajudamos.</Text>
-        {p.vetting === 'none' && <Button label="Iniciar verificação" variant="soft" style={{ marginTop: 12 }} />}
-      </Card>
 
-      <Text style={s.section}>Competências & interesses</Text>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-        {[...p.skills, ...p.interests].map((x) => <Pill key={x} label={x} />)}
+        <Button label="Tornar-me um Angel" style={{ marginTop: 26 }} />
+        <Button label="Editar perfil" variant="ghost" style={{ marginTop: 10 }} />
       </View>
-
-      <Button label={t('becomeAngel')} style={{ marginTop: 24 }} />
     </ScrollView>
   );
 }
@@ -51,19 +55,17 @@ export default function ProfileScreen() {
 function Stat({ n, label }: { n: string; label: string }) {
   return (
     <View style={{ alignItems: 'center', flex: 1 }}>
-      <Text style={s.statN}>{n}</Text>
-      <Text style={s.statL}>{label}</Text>
+      <Serif style={{ fontSize: 24, color: c.primary }}>{n}</Serif>
+      <Meta style={{ marginTop: 2 }}>{label}</Meta>
     </View>
   );
 }
 
 const s = StyleSheet.create({
-  head: { flexDirection: 'row', alignItems: 'center', gap: 14 },
-  name: { fontSize: 22, fontWeight: '700', color: theme.color.ink },
-  meta: { fontSize: 13, color: theme.color.sub, marginTop: 3 },
-  section: { fontSize: 12, color: theme.color.sub, fontWeight: '700', marginTop: 24, marginBottom: 10, textTransform: 'uppercase', letterSpacing: 1 },
-  cardLine: { fontSize: 15, color: theme.color.ink, fontWeight: '500' },
-  help: { fontSize: 13, color: theme.color.body, lineHeight: 19, marginTop: 8 },
-  statN: { fontSize: 22, fontWeight: '700', color: theme.color.primary },
-  statL: { fontSize: 12, color: theme.color.sub, marginTop: 2 },
+  cover: { backgroundColor: c.primarySoft, alignItems: 'center', paddingBottom: 36, borderBottomLeftRadius: theme.radius.xxl, borderBottomRightRadius: theme.radius.xxl },
+  name: { fontSize: 24, marginTop: 14 },
+  kind: { fontFamily: theme.font.ui, fontSize: 13.5, color: c.body, marginTop: 5 },
+  vsep: { width: 1, backgroundColor: c.line },
+  section: { marginTop: 26, marginBottom: 10 },
+  between: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
 });
